@@ -28,7 +28,7 @@
 
       <!-- Hero Section for the first recommended book -->
       <section v-if="featuredBook" class="featured-section">
-        <div class="featured-bg" :style="{ backgroundImage: `url('https://coreva-normal.trae.ai/api/ide/v1/text_to_image?prompt=A%20minimalist%20and%20artistic%20book%20cover%20for%20${encodeURIComponent(featuredBook.title)}%20abstract%20design&image_size=landscape_16_9')` }"></div>
+        <div class="featured-bg" :style="{ backgroundImage: `url('https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=80&w=2000&ixlib=rb-4.0.3')` }"></div>
         <div class="featured-overlay"></div>
         <div class="featured-content">
           <div class="featured-meta">
@@ -58,13 +58,14 @@
         <div class="shelf-scroll-container">
           <div class="shelf-track">
             <div 
-              v-for="book in remainingBooks" 
+              v-for="(book, index) in remainingBooks" 
               :key="book.id" 
               class="book-item"
               @mouseenter="hoveredBook = book.id"
               @mouseleave="hoveredBook = null"
             >
-              <div class="book-cover" :style="{ backgroundImage: `url('https://coreva-normal.trae.ai/api/ide/v1/text_to_image?prompt=A%20minimalist%20book%20cover%20design%20for%20${encodeURIComponent(book.title)}&image_size=portrait_3_4')` }">
+              <div class="book-cover" :style="{ backgroundColor: getCoverColor(index) }">
+                <div class="book-cover-text">{{ book.title.substring(0, 1) }}</div>
                 <div class="book-cover-overlay" :class="{ 'is-active': hoveredBook === book.id }">
                   <button class="quick-action view" @click="recordAction(book.id, 'view', 1.0)" title="View">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
@@ -96,6 +97,12 @@ const hoveredBook = ref(null)
 
 const featuredBook = computed(() => books.value.length > 0 ? books.value[0] : null)
 const remainingBooks = computed(() => books.value.length > 1 ? books.value.slice(1) : [])
+
+// Generate consistent but varied colors for mock book covers
+const getCoverColor = (index) => {
+  const colors = ['#1e293b', '#334155', '#475569', '#0f172a', '#1e1b4b', '#312e81'];
+  return colors[index % colors.length];
+}
 
 const mockLogin = () => {
   const id = crypto.randomUUID()
@@ -195,7 +202,7 @@ button {
 .hero-overlay {
   position: fixed;
   inset: 0;
-  background-image: url('https://coreva-normal.trae.ai/api/ide/v1/text_to_image?prompt=Abstract%20minimalist%20architectural%20space%20with%20dramatic%20lighting%20dark%20moody&image_size=landscape_16_9');
+  background-image: url('https://images.unsplash.com/photo-1481627834876-b7833e8f5570?auto=format&fit=crop&q=80&w=2000&ixlib=rb-4.0.3');
   background-size: cover;
   background-position: center;
   display: flex;
@@ -444,6 +451,15 @@ button {
   position: relative;
   overflow: hidden;
   transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.book-cover-text {
+  font-size: 4rem;
+  font-weight: 300;
+  color: rgba(255,255,255,0.1);
 }
 
 .book-item:hover .book-cover {
