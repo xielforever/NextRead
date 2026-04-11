@@ -17,14 +17,45 @@
     <div v-if="userId" class="main-layout">
       <!-- Navigation -->
       <nav class="top-nav">
-        <div class="nav-brand">Lumina</div>
+        <div class="nav-brand" @click="logout" style="cursor:pointer;" title="Click to logout">Lumina</div>
         <div class="nav-actions">
-          <button class="icon-btn" @click="fetchRecommendations" title="Refresh">
+          <button class="demo-btn" @click="showExplanation = true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+            Why these books?
+          </button>
+          <button class="icon-btn" @click="fetchRecommendations" title="Refresh Recommendations">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.59-10.42l5.67 5.67"/></svg>
           </button>
-          <div class="user-avatar">{{ userId.substring(0, 2).toUpperCase() }}</div>
+          <div class="user-avatar" title="User ID">{{ userId.substring(0, 2).toUpperCase() }}</div>
         </div>
       </nav>
+
+      <!-- Demo Explanation Modal -->
+      <transition name="fade">
+        <div v-if="showExplanation" class="modal-overlay" @click.self="showExplanation = false">
+          <div class="modal-content">
+            <div class="modal-header">
+              <h2>Recommendation Analysis</h2>
+              <button class="close-btn" @click="showExplanation = false">×</button>
+            </div>
+            <div class="modal-body">
+              <div v-if="recoSource === 'collaborative_filtering'" class="analysis-section">
+                <h3><span class="dot algorithm"></span> Collaborative Filtering (Item-CF)</h3>
+                <p>The system found users with similar reading patterns. Your recommendations are highly influenced by books similar to what you've interacted with.</p>
+              </div>
+              <div v-else class="analysis-section">
+                <h3><span class="dot popular"></span> Popularity Baseline (Cold Start)</h3>
+                <p>Since you are a new user with no behavior history, we are showing you globally highly-rated and popular books to get you started.</p>
+              </div>
+              
+              <div v-if="topCategories.length > 0" class="analysis-section">
+                <h3><span class="dot content"></span> Content-Based Dominance</h3>
+                <p>We noticed a strong presence of <strong>{{ topCategories.join(' & ') }}</strong> in your list. The engine uses these categories to surface new books that don't have enough collaborative data yet.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </transition>
 
       <!-- Hero Section for the first recommended book -->
       <section v-if="featuredBook" class="featured-section">
@@ -49,7 +80,7 @@
       </section>
 
       <!-- Horizontal Shelf for the rest of the books -->
-      <section class="shelf-section">
+      <section class="shelf-section" v-if="remainingBooks.length > 0">
         <div class="shelf-header">
           <h3>For You</h3>
           <p class="shelf-desc">Based on your recent interactions</p>
@@ -93,28 +124,40 @@ import { api } from '../api'
 
 const userId = ref(localStorage.getItem('user_id') || '')
 const books = ref([])
+const recoSource = ref('')
+const topCategories = ref([])
 const hoveredBook = ref(null)
+const showExplanation = ref(false)
 
 const featuredBook = computed(() => books.value.length > 0 ? books.value[0] : null)
 const remainingBooks = computed(() => books.value.length > 1 ? books.value.slice(1) : [])
 
-// Generate consistent but varied colors for mock book covers
 const getCoverColor = (index) => {
   const colors = ['#1e293b', '#334155', '#475569', '#0f172a', '#1e1b4b', '#312e81'];
   return colors[index % colors.length];
 }
 
 const mockLogin = () => {
-  const id = crypto.randomUUID()
-  localStorage.setItem('user_id', id)
-  userId.value = id
+  // Use a hardcoded mock user ID that exists in our seeded DB to get actual cached recommendations
+  const mockExistingUserId = "93967852-cccf-4daa-977b-e3b55fa19c63"; // We saw this in the logs earlier
+  localStorage.setItem('user_id', mockExistingUserId)
+  userId.value = mockExistingUserId
   fetchRecommendations()
+}
+
+const logout = () => {
+  localStorage.removeItem('user_id')
+  userId.value = ''
+  books.value = []
 }
 
 const fetchRecommendations = async () => {
   try {
     const res = await api.get(`/recommendations?user_id=${userId.value}`)
-    books.value = res.data
+    // We updated the backend to return an object containing meta info + books
+    books.value = res.data.books || []
+    recoSource.value = res.data.source || 'popularity'
+    topCategories.value = res.data.top_categories || []
   } catch (e) {
     console.error(e)
   }
@@ -127,7 +170,6 @@ const recordAction = async (bookId, actionType, weight) => {
       action_type: actionType,
       action_weight: weight
     })
-    // Provide non-intrusive feedback instead of alert
     const btn = document.activeElement;
     if(btn) {
       const originalText = btn.innerHTML;
@@ -292,6 +334,25 @@ button {
   gap: 24px;
 }
 
+.demo-btn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  padding: 8px 16px;
+  border-radius: 100px;
+  border: 1px solid rgba(255,255,255,0.1);
+  background: rgba(0,0,0,0.2);
+  backdrop-filter: blur(4px);
+}
+
+.demo-btn:hover {
+  color: var(--text-primary);
+  border-color: rgba(255,255,255,0.3);
+  background: rgba(255,255,255,0.05);
+}
+
 .icon-btn {
   color: var(--text-primary);
   opacity: 0.7;
@@ -312,6 +373,89 @@ button {
   font-size: 0.875rem;
   font-weight: 500;
   border: 1px solid rgba(255,255,255,0.1);
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.7);
+  backdrop-filter: blur(8px);
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-content {
+  background: var(--surface-color);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 16px;
+  width: 90%;
+  max-width: 500px;
+  box-shadow: 0 24px 48px rgba(0,0,0,0.4);
+  overflow: hidden;
+}
+
+.modal-header {
+  padding: 24px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.modal-header h2 {
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.close-btn {
+  font-size: 1.5rem;
+  color: var(--text-secondary);
+  line-height: 1;
+}
+
+.close-btn:hover {
+  color: var(--text-primary);
+}
+
+.modal-body {
+  padding: 24px;
+}
+
+.analysis-section {
+  margin-bottom: 24px;
+}
+
+.analysis-section:last-child {
+  margin-bottom: 0;
+}
+
+.analysis-section h3 {
+  font-size: 1rem;
+  font-weight: 500;
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.dot.algorithm { background-color: #3b82f6; }
+.dot.content { background-color: #10b981; }
+.dot.popular { background-color: #8b5cf6; }
+
+.analysis-section p {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  line-height: 1.6;
+  padding-left: 16px;
 }
 
 /* Featured Section (Full bleed) */

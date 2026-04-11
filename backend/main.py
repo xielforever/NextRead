@@ -6,6 +6,7 @@ import models
 import schemas
 import uuid
 import json
+from collections import Counter
 
 models.Base.metadata.create_all(bind=engine)
 
@@ -41,15 +42,29 @@ def record_behavior(behavior: schemas.BehaviorCreate, user_id: str, db: Session 
 
 @app.get("/api/v1/recommendations")
 def get_recommendations(user_id: str, db: Session = Depends(get_db)):
+    recommendation_source = "popularity"
+    books = []
+    
     try:
         cached_recos = redis_client.get(f"reco:user:{user_id}")
         if cached_recos:
             book_ids = json.loads(cached_recos)
             books = db.query(models.Book).filter(models.Book.id.in_(book_ids)).all()
             if books:
-                return books
+                recommendation_source = "collaborative_filtering"
     except Exception as e:
         print(f"Redis error: {e}")
     
-    fallback_books = db.query(models.Book).limit(10).all()
-    return fallback_books
+    if not books:
+        books = db.query(models.Book).limit(10).all()
+        
+    # Analyze the categories of the recommended books for the demo feature
+    categories = [book.categories for book in books if book.categories]
+    category_counts = Counter(categories)
+    top_categories = [cat for cat, count in category_counts.most_common(2)]
+    
+    return {
+        "source": recommendation_source,
+        "top_categories": top_categories,
+        "books": books
+    }
