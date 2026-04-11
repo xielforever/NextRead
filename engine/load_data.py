@@ -3,7 +3,7 @@ from sqlalchemy import create_engine
 import uuid
 import random
 
-DB_URL = "sqlite:///../backend/book_reco.db"
+DB_URL = "postgresql://user:password@127.0.0.1:5432/book_reco"
 engine = create_engine(DB_URL)
 
 def seed_mock_data():

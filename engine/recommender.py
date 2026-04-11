@@ -7,7 +7,7 @@ import os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from backend.database import redis_client
 
-DB_URL = "sqlite:///../backend/book_reco.db"
+DB_URL = "postgresql://user:password@127.0.0.1:5432/book_reco"
 engine = create_engine(DB_URL)
 
 def run_batch_recommendations():
