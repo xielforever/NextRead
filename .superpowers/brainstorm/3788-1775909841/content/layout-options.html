@@ -1,0 +1,55 @@
+<h2>首页推荐布局方案</h2>
+<p class="subtitle">你希望用户一进入系统看到什么样的布局？</p>
+
+<div class="options">
+  <div class="option" data-choice="a" onclick="toggleSelect(this)">
+    <div class="letter">A</div>
+    <div class="content">
+      <h3>瀑布流探索型 (Discovery)</h3>
+      <p>类似 Pinterest / 小红书。满屏的图书封面，注重视觉冲击和无尽浏览，适合“闲逛”找书的用户。</p>
+      <div class="mockup-body" style="margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+        <div style="background: #e2e8f0; height: 120px; border-radius: 4px;"></div>
+        <div style="background: #cbd5e1; height: 160px; border-radius: 4px;"></div>
+        <div style="background: #94a3b8; height: 140px; border-radius: 4px;"></div>
+        <div style="background: #cbd5e1; height: 110px; border-radius: 4px;"></div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="option" data-choice="b" onclick="toggleSelect(this)">
+    <div class="letter">B</div>
+    <div class="content">
+      <h3>货架陈列型 (Classic Shelf)</h3>
+      <p>类似豆瓣读书 / 亚马逊。按主题分类（如“猜你喜欢”、“新书速递”、“热门畅销”），横向滑动查看，结构清晰。</p>
+      <div class="mockup-body" style="margin-top: 10px;">
+        <div style="font-size: 12px; margin-bottom: 4px;">猜你喜欢</div>
+        <div style="display: flex; gap: 8px; overflow: hidden; margin-bottom: 12px;">
+          <div style="background: #cbd5e1; min-width: 60px; height: 80px; border-radius: 4px;"></div>
+          <div style="background: #cbd5e1; min-width: 60px; height: 80px; border-radius: 4px;"></div>
+          <div style="background: #cbd5e1; min-width: 60px; height: 80px; border-radius: 4px;"></div>
+        </div>
+        <div style="font-size: 12px; margin-bottom: 4px;">新书速递</div>
+        <div style="display: flex; gap: 8px; overflow: hidden;">
+          <div style="background: #e2e8f0; min-width: 60px; height: 80px; border-radius: 4px;"></div>
+          <div style="background: #e2e8f0; min-width: 60px; height: 80px; border-radius: 4px;"></div>
+          <div style="background: #e2e8f0; min-width: 60px; height: 80px; border-radius: 4px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="option" data-choice="c" onclick="toggleSelect(this)">
+    <div class="letter">C</div>
+    <div class="content">
+      <h3>单本沉浸型 (Tinder-style / Focused)</h3>
+      <p>类似探探 / 抖音。每次全屏或大卡片只推荐一本书，用户通过“喜欢/跳过”快速收集偏好数据，极简且直接。</p>
+      <div class="mockup-body" style="margin-top: 10px; display: flex; flex-direction: column; align-items: center;">
+        <div style="background: #94a3b8; width: 120px; height: 160px; border-radius: 8px; margin-bottom: 12px;"></div>
+        <div style="display: flex; gap: 20px;">
+          <div style="width: 40px; height: 40px; border-radius: 50%; background: #ef4444; opacity: 0.5;"></div>
+          <div style="width: 40px; height: 40px; border-radius: 50%; background: #22c55e; opacity: 0.5;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
