@@ -1,7 +1,7 @@
 import axios from 'axios';
 
-// Get current host dynamically to support remote environments
-const host = window.location.hostname;
+// Since we configured Vite proxy in vite.config.js, we can just use relative paths.
+// The proxy will forward any requests starting with '/api' to 'http://127.0.0.1:8000'
 export const api = axios.create({
-    baseURL: `http://${host}:8000/api/v1`
+    baseURL: '/api/v1'
 });
