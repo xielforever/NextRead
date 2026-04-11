@@ -6,9 +6,13 @@
         <div class="hero-content">
           <h1 class="brand-title">Lumina</h1>
           <p class="brand-subtitle">Curated reading for the curious mind.</p>
-          <button class="primary-btn" @click="mockLogin">
-            Enter Library
-          </button>
+          <div class="login-box">
+            <h3>Welcome Back</h3>
+            <p>Please login to view your personalized recommendations.</p>
+            <button class="primary-btn" @click="mockLogin">
+              Login to Library
+            </button>
+          </div>
         </div>
       </div>
     </transition>
@@ -21,12 +25,16 @@
         <div class="nav-actions">
           <button class="demo-btn" @click="showExplanation = true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-            Why these books?
+            Demo: Why these books?
+          </button>
+          <button class="demo-btn" @click="logout" title="Logout">
+            Logout
           </button>
           <button class="icon-btn" @click="fetchRecommendations" title="Refresh Recommendations">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.59-10.42l5.67 5.67"/></svg>
           </button>
-          <div class="user-avatar" title="User ID">{{ userId.substring(0, 2).toUpperCase() }}</div>
+          <!-- Safely handle userId representation -->
+          <div class="user-avatar" title="User ID">{{ getInitials(userId) }}</div>
         </div>
       </nav>
 
@@ -48,7 +56,7 @@
                 <p>Since you are a new user with no behavior history, we are showing you globally highly-rated and popular books to get you started.</p>
               </div>
               
-              <div v-if="topCategories.length > 0" class="analysis-section">
+              <div v-if="topCategories && topCategories.length > 0" class="analysis-section">
                 <h3><span class="dot content"></span> Content-Based Dominance</h3>
                 <p>We noticed a strong presence of <strong>{{ topCategories.join(' & ') }}</strong> in your list. The engine uses these categories to surface new books that don't have enough collaborative data yet.</p>
               </div>
@@ -57,63 +65,77 @@
         </div>
       </transition>
 
-      <!-- Hero Section for the first recommended book -->
-      <section v-if="featuredBook" class="featured-section">
-        <div class="featured-bg" :style="{ backgroundImage: `url('https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=80&w=2000&ixlib=rb-4.0.3')` }"></div>
-        <div class="featured-overlay"></div>
-        <div class="featured-content">
-          <div class="featured-meta">
-            <span class="category-tag">{{ featuredBook.categories }}</span>
-            <h2 class="featured-title">{{ featuredBook.title }}</h2>
-            <p class="featured-author">By {{ featuredBook.author }}</p>
-          </div>
-          <div class="featured-actions">
-            <button class="action-btn view-btn" @click="recordAction(featuredBook.id, 'view', 1.0)">
-              Read Preview
-            </button>
-            <button class="action-btn like-btn" @click="recordAction(featuredBook.id, 'favor', 3.0)">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-              Save
-            </button>
-          </div>
-        </div>
-      </section>
+      <!-- Loading State -->
+      <div v-if="isLoading" class="loading-state">
+        <p>Loading your library...</p>
+      </div>
 
-      <!-- Horizontal Shelf for the rest of the books -->
-      <section class="shelf-section" v-if="remainingBooks.length > 0">
-        <div class="shelf-header">
-          <h3>For You</h3>
-          <p class="shelf-desc">Based on your recent interactions</p>
-        </div>
-        
-        <div class="shelf-scroll-container">
-          <div class="shelf-track">
-            <div 
-              v-for="(book, index) in remainingBooks" 
-              :key="book.id" 
-              class="book-item"
-              @mouseenter="hoveredBook = book.id"
-              @mouseleave="hoveredBook = null"
-            >
-              <div class="book-cover" :style="{ backgroundColor: getCoverColor(index) }">
-                <div class="book-cover-text">{{ book.title.substring(0, 1) }}</div>
-                <div class="book-cover-overlay" :class="{ 'is-active': hoveredBook === book.id }">
-                  <button class="quick-action view" @click="recordAction(book.id, 'view', 1.0)" title="View">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                  </button>
-                  <button class="quick-action like" @click="recordAction(book.id, 'favor', 3.0)" title="Save">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                  </button>
+      <!-- Content State -->
+      <div v-else-if="!isLoading && books && books.length > 0" class="content-wrapper">
+        <!-- Hero Section for the first recommended book -->
+        <section v-if="featuredBook" class="featured-section">
+          <div class="featured-bg" :style="{ backgroundImage: `url('https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=80&w=2000&ixlib=rb-4.0.3')` }"></div>
+          <div class="featured-overlay"></div>
+          <div class="featured-content">
+            <div class="featured-meta">
+              <span class="category-tag">{{ featuredBook.categories || 'Uncategorized' }}</span>
+              <h2 class="featured-title">{{ featuredBook.title || 'Unknown Title' }}</h2>
+              <p class="featured-author">By {{ featuredBook.author || 'Unknown Author' }}</p>
+            </div>
+            <div class="featured-actions">
+              <button class="action-btn view-btn" @click="recordAction(featuredBook.id, 'view', 1.0)">
+                Read Preview
+              </button>
+              <button class="action-btn like-btn" @click="recordAction(featuredBook.id, 'favor', 3.0)">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                Save
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Horizontal Shelf for the rest of the books -->
+        <section class="shelf-section" v-if="remainingBooks && remainingBooks.length > 0">
+          <div class="shelf-header">
+            <h3>For You</h3>
+            <p class="shelf-desc">Based on your recent interactions</p>
+          </div>
+          
+          <div class="shelf-scroll-container">
+            <div class="shelf-track">
+              <div 
+                v-for="(book, index) in remainingBooks" 
+                :key="book.id || index" 
+                class="book-item"
+                @mouseenter="hoveredBook = book.id"
+                @mouseleave="hoveredBook = null"
+              >
+                <div class="book-cover" :style="{ backgroundColor: getCoverColor(index) }">
+                  <div class="book-cover-text">{{ book.title ? book.title.substring(0, 1) : '?' }}</div>
+                  <div class="book-cover-overlay" :class="{ 'is-active': hoveredBook === book.id }">
+                    <button class="quick-action view" @click="recordAction(book.id, 'view', 1.0)" title="View">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                    <button class="quick-action like" @click="recordAction(book.id, 'favor', 3.0)" title="Save">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <div class="book-info">
-                <h4 class="book-title">{{ book.title }}</h4>
-                <p class="book-author">{{ book.author }}</p>
+                <div class="book-info">
+                  <h4 class="book-title">{{ book.title || 'Unknown Title' }}</h4>
+                  <p class="book-author">{{ book.author || 'Unknown Author' }}</p>
+                </div>
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      </div>
+
+      <!-- Empty State -->
+      <div v-else-if="!isLoading && (!books || books.length === 0)" class="empty-state">
+        <p>No books available. Please try refreshing.</p>
+        <button class="primary-btn" @click="fetchRecommendations" style="margin-top: 20px;">Refresh</button>
+      </div>
     </div>
   </div>
 </template>
@@ -128,65 +150,107 @@ const recoSource = ref('')
 const topCategories = ref([])
 const hoveredBook = ref(null)
 const showExplanation = ref(false)
+const isLoading = ref(false)
 
-const featuredBook = computed(() => books.value.length > 0 ? books.value[0] : null)
-const remainingBooks = computed(() => books.value.length > 1 ? books.value.slice(1) : [])
+const featuredBook = computed(() => {
+  return books.value && books.value.length > 0 ? books.value[0] : null
+})
+
+const remainingBooks = computed(() => {
+  return books.value && books.value.length > 1 ? books.value.slice(1) : []
+})
+
+const getInitials = (id) => {
+  if (!id) return '??';
+  return String(id).substring(0, 2).toUpperCase();
+}
 
 const getCoverColor = (index) => {
   const colors = ['#1e293b', '#334155', '#475569', '#0f172a', '#1e1b4b', '#312e81'];
   return colors[index % colors.length];
 }
 
-const mockLogin = () => {
-  // Use a hardcoded mock user ID that exists in our seeded DB to get actual cached recommendations
-  const mockExistingUserId = "93967852-cccf-4daa-977b-e3b55fa19c63"; // We saw this in the logs earlier
-  localStorage.setItem('user_id', mockExistingUserId)
-  userId.value = mockExistingUserId
-  fetchRecommendations()
+const mockLogin = async () => {
+  // Try to use a known user id to show collaborative filtering if possible
+  const id = (typeof crypto !== 'undefined' && crypto.randomUUID) 
+    ? crypto.randomUUID() 
+    : Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
+  localStorage.setItem('user_id', id)
+  userId.value = id
+  await fetchRecommendations()
 }
 
 const logout = () => {
   localStorage.removeItem('user_id')
   userId.value = ''
   books.value = []
+  recoSource.value = ''
+  topCategories.value = []
 }
 
 const fetchRecommendations = async () => {
+  if (!userId.value) return;
+  
+  isLoading.value = true;
   try {
     const res = await api.get(`/recommendations?user_id=${userId.value}`)
-    // We updated the backend to return an object containing meta info + books
-    books.value = res.data.books || []
-    recoSource.value = res.data.source || 'popularity'
-    topCategories.value = res.data.top_categories || []
+    console.log('Recommendations response:', res.data)
+    
+    if (res.data) {
+      if (Array.isArray(res.data.books)) {
+        books.value = res.data.books;
+        recoSource.value = res.data.source || 'popularity';
+        topCategories.value = res.data.top_categories || [];
+      } else if (Array.isArray(res.data)) {
+        // Fallback for older API format
+        books.value = res.data;
+      } else {
+        books.value = [];
+      }
+    } else {
+      books.value = [];
+    }
   } catch (e) {
-    console.error(e)
+    console.error('Failed to fetch recommendations:', e)
+    books.value = [];
+  } finally {
+    isLoading.value = false;
   }
 }
 
 const recordAction = async (bookId, actionType, weight) => {
+  if (!bookId || !userId.value) return;
+  
   try {
     await api.post(`/behaviors?user_id=${userId.value}`, {
       book_id: bookId,
       action_type: actionType,
       action_weight: weight
     })
-    const btn = document.activeElement;
-    if(btn) {
-      const originalText = btn.innerHTML;
-      btn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>';
-      btn.classList.add('success-state');
+    
+    // Visual feedback
+    const activeBtn = document.activeElement;
+    if(activeBtn && activeBtn.tagName === 'BUTTON') {
+      const originalHtml = activeBtn.innerHTML;
+      activeBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+      activeBtn.classList.add('success-state');
+      
       setTimeout(() => {
-        btn.innerHTML = originalText;
-        btn.classList.remove('success-state');
+        if (activeBtn) {
+          activeBtn.innerHTML = originalHtml;
+          activeBtn.classList.remove('success-state');
+        }
       }, 1000);
     }
   } catch (e) {
-    console.error(e)
+    console.error('Failed to record action:', e)
   }
 }
 
 onMounted(() => {
-  if (userId.value) fetchRecommendations()
+  if (userId.value) {
+    fetchRecommendations()
+  }
 })
 </script>
 
@@ -214,6 +278,23 @@ onMounted(() => {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
+}
+
+.content-wrapper {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.loading-state, .empty-state {
+  flex: 1;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  color: var(--text-secondary);
 }
 
 /* Typography resets */
@@ -278,8 +359,28 @@ button {
 .brand-subtitle {
   font-size: 1.25rem;
   color: var(--text-secondary);
-  margin-bottom: 48px;
+  margin-bottom: 32px;
   font-weight: 300;
+}
+
+.login-box {
+  background: rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 32px;
+  border-radius: 16px;
+  max-width: 400px;
+  margin: 0 auto;
+}
+
+.login-box h3 {
+  font-size: 1.5rem;
+  margin-bottom: 12px;
+}
+
+.login-box p {
+  color: var(--text-secondary);
+  margin-bottom: 24px;
 }
 
 .primary-btn {
