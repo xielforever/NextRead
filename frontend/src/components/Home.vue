@@ -5,12 +5,12 @@
       <div v-if="!userId" class="hero-overlay">
         <div class="hero-content">
           <h1 class="brand-title">Lumina</h1>
-          <p class="brand-subtitle">Curated reading for the curious mind.</p>
+          <p class="brand-subtitle">为好奇心而精选的阅读。</p>
           <div class="login-box">
-            <h3>Welcome Back</h3>
-            <p>Please login to view your personalized recommendations.</p>
+            <h3>欢迎回来</h3>
+            <p>请登录后查看你的个性化推荐。</p>
             <button class="primary-btn" @click="mockLogin">
-              Login to Library
+              登录进入书架
             </button>
           </div>
         </div>
@@ -21,20 +21,20 @@
     <div v-if="userId" class="main-layout">
       <!-- Navigation -->
       <nav class="top-nav">
-        <div class="nav-brand" @click="logout" style="cursor:pointer;" title="Click to logout">Lumina</div>
+        <div class="nav-brand" @click="logout" style="cursor:pointer;" title="点击退出登录">Lumina</div>
         <div class="nav-actions">
           <button class="demo-btn" @click="showExplanation = true">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-            Demo: Why these books?
+            演示：为什么推荐这些书？
           </button>
-          <button class="demo-btn" @click="logout" title="Logout">
-            Logout
+          <button class="demo-btn" @click="logout" title="退出登录">
+            退出登录
           </button>
-          <button class="icon-btn" @click="fetchRecommendations" title="Refresh Recommendations">
+          <button class="icon-btn" @click="fetchRecommendations" title="刷新推荐">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.59-10.42l5.67 5.67"/></svg>
           </button>
           <!-- Safely handle userId representation -->
-          <div class="user-avatar" title="User ID">{{ getInitials(userId) }}</div>
+          <div class="user-avatar" title="用户ID">{{ getInitials(userId) }}</div>
         </div>
       </nav>
 
@@ -43,22 +43,22 @@
         <div v-if="showExplanation" class="modal-overlay" @click.self="showExplanation = false">
           <div class="modal-content">
             <div class="modal-header">
-              <h2>Recommendation Analysis</h2>
+              <h2>推荐原因分析</h2>
               <button class="close-btn" @click="showExplanation = false">×</button>
             </div>
             <div class="modal-body">
               <div v-if="recoSource === 'collaborative_filtering'" class="analysis-section">
-                <h3><span class="dot algorithm"></span> Collaborative Filtering (Item-CF)</h3>
-                <p>The system found users with similar reading patterns. Your recommendations are highly influenced by books similar to what you've interacted with.</p>
+                <h3><span class="dot algorithm"></span> 协同过滤（Item-CF）</h3>
+                <p>系统根据你的阅读与互动行为，找到兴趣相近的人群，并推荐与你互动过的图书相似的书。</p>
               </div>
               <div v-else class="analysis-section">
-                <h3><span class="dot popular"></span> Popularity Baseline (Cold Start)</h3>
-                <p>Since you are a new user with no behavior history, we are showing you globally highly-rated and popular books to get you started.</p>
+                <h3><span class="dot popular"></span> 热门推荐（冷启动）</h3>
+                <p>由于你还没有足够的行为数据，先为你展示全站更受欢迎、评分更高的图书作为起步。</p>
               </div>
               
               <div v-if="topCategories && topCategories.length > 0" class="analysis-section">
-                <h3><span class="dot content"></span> Content-Based Dominance</h3>
-                <p>We noticed a strong presence of <strong>{{ topCategories.join(' & ') }}</strong> in your list. The engine uses these categories to surface new books that don't have enough collaborative data yet.</p>
+                <h3><span class="dot content"></span> 内容特征（主题/类别）</h3>
+                <p>你的推荐列表中 <strong>{{ topCategories.join('、') }}</strong> 占比更高。系统会用这些类别去补充协同数据不足的新书。</p>
               </div>
             </div>
           </div>
@@ -67,7 +67,7 @@
 
       <!-- Loading State -->
       <div v-if="isLoading" class="loading-state">
-        <p>Loading your library...</p>
+        <p>正在加载书架…</p>
       </div>
 
       <!-- Content State -->
@@ -78,17 +78,17 @@
           <div class="featured-overlay"></div>
           <div class="featured-content">
             <div class="featured-meta">
-              <span class="category-tag">{{ featuredBook.categories || 'Uncategorized' }}</span>
-              <h2 class="featured-title">{{ featuredBook.title || 'Unknown Title' }}</h2>
-              <p class="featured-author">By {{ featuredBook.author || 'Unknown Author' }}</p>
+              <span class="category-tag">{{ featuredBook.categories || '未分类' }}</span>
+              <h2 class="featured-title">{{ featuredBook.title || '未知书名' }}</h2>
+              <p class="featured-author">作者：{{ featuredBook.author || '未知作者' }}</p>
             </div>
             <div class="featured-actions">
               <button class="action-btn view-btn" @click="recordAction(featuredBook.id, 'view', 1.0)">
-                Read Preview
+                阅读预览
               </button>
               <button class="action-btn like-btn" @click="recordAction(featuredBook.id, 'favor', 3.0)">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                Save
+                收藏
               </button>
             </div>
           </div>
@@ -97,8 +97,8 @@
         <!-- Horizontal Shelf for the rest of the books -->
         <section class="shelf-section" v-if="remainingBooks && remainingBooks.length > 0">
           <div class="shelf-header">
-            <h3>For You</h3>
-            <p class="shelf-desc">Based on your recent interactions</p>
+            <h3>为你推荐</h3>
+            <p class="shelf-desc">基于你的最近互动</p>
           </div>
           
           <div class="shelf-scroll-container">
@@ -113,17 +113,17 @@
                 <div class="book-cover" :style="{ backgroundColor: getCoverColor(index) }">
                   <div class="book-cover-text">{{ book.title ? book.title.substring(0, 1) : '?' }}</div>
                   <div class="book-cover-overlay" :class="{ 'is-active': hoveredBook === book.id }">
-                    <button class="quick-action view" @click="recordAction(book.id, 'view', 1.0)" title="View">
+                    <button class="quick-action view" @click="recordAction(book.id, 'view', 1.0)" title="查看">
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
                     </button>
-                    <button class="quick-action like" @click="recordAction(book.id, 'favor', 3.0)" title="Save">
+                    <button class="quick-action like" @click="recordAction(book.id, 'favor', 3.0)" title="收藏">
                       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
                     </button>
                   </div>
                 </div>
                 <div class="book-info">
-                  <h4 class="book-title">{{ book.title || 'Unknown Title' }}</h4>
-                  <p class="book-author">{{ book.author || 'Unknown Author' }}</p>
+                  <h4 class="book-title">{{ book.title || '未知书名' }}</h4>
+                  <p class="book-author">{{ book.author || '未知作者' }}</p>
                 </div>
               </div>
             </div>
@@ -133,8 +133,8 @@
 
       <!-- Empty State -->
       <div v-else-if="!isLoading && (!books || books.length === 0)" class="empty-state">
-        <p>No books available. Please try refreshing.</p>
-        <button class="primary-btn" @click="fetchRecommendations" style="margin-top: 20px;">Refresh</button>
+        <p>暂无推荐，请点击刷新重试。</p>
+        <button class="primary-btn" @click="fetchRecommendations" style="margin-top: 20px;">刷新推荐</button>
       </div>
     </div>
   </div>
